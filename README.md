@@ -1,27 +1,27 @@
-# 🧾 GuiaManager
+# GuiaManager
 
 **GuiaManager** é um aplicativo desktop desenvolvido em **Python** para automação e gerenciamento de **guias fiscais**, com interface gráfica intuitiva, suporte a múltiplas lojas e geração automatizada de relatórios.  
 O sistema segue princípios de **Domain-Driven Design (DDD)**, garantindo organização, escalabilidade e fácil manutenção do código.
 
 ---
 
-## 🚀 Funcionalidades Principais
+## Funcionalidades Principais
 
-- 📂 **Importação de dados via Excel** — Leitura e tratamento de arquivos `.xlsx` com **Pandas**.  
-- 🧱 **Metodologia DDD** — Separação clara entre domínio, aplicação, infraestrutura e interface.  
-- 🪟 **Interface gráfica (Tkinter)** — Painel duplo para controle de guias, botões de geração e feedback visual.  
-- ⚙️ **Banco de dados SQLite** — Estrutura local para armazenar informações de certificados, lojas e guias.  
-- 🔁 **Execução paralela** — Threads para geração simultânea de múltiplas guias.  
-- 🌐 **Automação com Selenium** — Abertura e preenchimento automático de portais de emissão de guias.  
-- 📊 **Controle de status** — Marcação automática de guias em andamento, concluídas ou com erro.  
+- **Importação de dados via Excel** — Leitura e tratamento de arquivos `.xlsx` com **Pandas**.  
+- **Metodologia DDD** — Separação clara entre domínio, aplicação, infraestrutura e interface.  
+- **Interface gráfica (Tkinter)** — Painel duplo para controle de guias, botões de geração e feedback visual.  
+- **Banco de dados SQLite** — Estrutura local para armazenar informações de certificados, lojas e guias.  
+- **Execução paralela** — Threads para geração simultânea de múltiplas guias.  
+- **Automação com Selenium** — Abertura e preenchimento automático de portais de emissão de guias.  
+- **Controle de status** — Marcação automática de guias em andamento, concluídas ou com erro.  
 
 ---
 
-## 🧩 Funcionalidades em Desenvolvimento
+## Funcionalidades em Desenvolvimento
 
-- 🔐 **Configuração de certificado digital** — Interface para seleção e vinculação de certificados por loja. No momento para o estado do ES,
+- **Configuração de certificado digital** — Interface para seleção e vinculação de certificados por loja. No momento para o estado do ES,
 a importação do certificado digital inserido manualmente.
-- 📁 **Path de download dinâmico** — Usuário poderá definir:
+- **Path de download dinâmico** — Usuário poderá definir:
   - Diretório de destino;
   - Nome dinâmico do PDF utilizando variáveis como:
     - `{{numero_filial}}`
@@ -36,7 +36,7 @@ a importação do certificado digital inserido manualmente.
 
 ---
 
-## 🧱 Estrutura do Projeto
+## Estrutura do Projeto
 
 ```
 GuiaManager/
@@ -53,7 +53,7 @@ GuiaManager/
 
 ---
 
-## 🖥️ Interface Gráfica
+## Interface Gráfica
 
 A interface Tkinter é composta por:
 
@@ -64,14 +64,14 @@ A interface Tkinter é composta por:
 
 ---
 
-## ⚙️ Instalação e Execução
+## Instalação e Execução
 
-### 🔧 Requisitos
+### Requisitos
 
 - Python **3.11+**
 - Sistema operacional Windows (recomendado)
 
-### 📦 Instalação
+### Instalação
 
 1. Clone o repositório:
 
@@ -94,7 +94,7 @@ A interface Tkinter é composta por:
 
 ---
 
-## 🧰 Principais Dependências
+## Principais Dependências
 
 As bibliotecas estão listadas no `requirements.txt`.  
 Algumas das principais:
@@ -108,7 +108,7 @@ Algumas das principais:
 
 ---
 
-## 🧩 Estrutura do Banco de Dados
+## Estrutura do Banco de Dados
 
 O banco SQLite contém tabelas como:
 
@@ -117,11 +117,11 @@ O banco SQLite contém tabelas como:
 - `Guias` — dados de guias geradas.  
 - `Sites` — Cadastro dos sites em que são geradas as guias.  
 
-> ⚠️ As colunas utilizam `CapitalCase` (ex: `"Loja_Id"`, `"Cert_Path"`) para manter consistência com o ORM e o SQL gerado.
+> As colunas utilizam `CapitalCase` (ex: `"Loja_Id"`, `"Cert_Path"`) para manter consistência com o ORM e o SQL gerado.
 
 ---
 
-## 🔄 Fluxo de Geração das Guias
+## Fluxo de Geração das Guias
 
 1. Importa dados via Excel.  
 2. Exibe guias na interface (painel esquerdo).  
@@ -131,13 +131,14 @@ O banco SQLite contém tabelas como:
    - Threads são criadas para execução paralela.  
    - O progresso é exibido visualmente.  
 
-## 🧑‍💻 Autor
+## Autor
 
 Desenvolvido por **Luiz Tosta**  
-💼 Projeto em desenvolvimento — parte do sistema **GuiaManager**.
+Projeto em desenvolvimento — parte do sistema **GuiaManager**.
 
 ---
 
-## 📜 Licença
+## Licença
 
 Este projeto está licenciado sob a **MIT License** — veja o arquivo [LICENSE](LICENSE) para mais detalhes.
+
