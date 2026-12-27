@@ -1,33 +1,41 @@
-# Certificados
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Local runtime data & certificates
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+.local/
 infrastructure/certs/*
-infrastructure/certs/.gitkeep
+!infrastructure/certs/.gitkeep
 
-# Banco de dados local
-infrastructure/data/*
-infrastructure/data/.gitkeep
-
-# Python cache
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-
-# Build / dist
-build/
+# Go / Wails builds
+build/bin/
 dist/
-*.egg-info/
-.eggs/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
 
-# VSCode
+# Angular / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+npm-debug.log*
+
+# Logs
+*.log
+
+# IDE / OS
 .vscode/
-# PyCharm
 .idea/
-# Sublime Text
 *.sublime-project
 *.sublime-workspace
-
-*.log
-*.sqlite3          # se tiver DB local temporário
-*.db               # banco local (opcional, se for gerado)
-*.DS_Store         # macOS
-Thumbs.db          # Windows
+.DS_Store
+Thumbs.db

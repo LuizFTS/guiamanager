@@ -1,4 +1,0 @@
-
-
-class DomainError(Exception):
-    pass
