@@ -1,144 +1,86 @@
 # GuiaManager
 
-**GuiaManager** é um aplicativo desktop desenvolvido em **Python** para automação e gerenciamento de **guias fiscais**, com interface gráfica intuitiva, suporte a múltiplas lojas e geração automatizada de relatórios.  
-O sistema segue princípios de **Domain-Driven Design (DDD)**, garantindo organização, escalabilidade e fácil manutenção do código.
+Aplicativo desktop em **Go + Wails v2 + Angular 22 (SCSS)** para automação e gerenciamento de **guias fiscais estaduais**, com banco **SQLite** local, importação de planilhas Excel com pré-visualização e automação via **go-rod** (CDP).
 
----
-
-## Funcionalidades Principais
-
-- **Importação de dados via Excel** — Leitura e tratamento de arquivos `.xlsx` com **Pandas**.  
-- **Metodologia DDD** — Separação clara entre domínio, aplicação, infraestrutura e interface.  
-- **Interface gráfica (Tkinter)** — Painel duplo para controle de guias, botões de geração e feedback visual.  
-- **Banco de dados SQLite** — Estrutura local para armazenar informações de certificados, lojas e guias.  
-- **Execução paralela** — Threads para geração simultânea de múltiplas guias.  
-- **Automação com Selenium** — Abertura e preenchimento automático de portais de emissão de guias.  
-- **Controle de status** — Marcação automática de guias em andamento, concluídas ou com erro.  
-
----
-
-## Funcionalidades em Desenvolvimento
-
-- **Configuração de certificado digital** — Interface para seleção e vinculação de certificados por loja. No momento para o estado do ES,
-a importação do certificado digital inserido manualmente.
-- **Path de download dinâmico** — Usuário poderá definir:
-  - Diretório de destino;
-  - Nome dinâmico do PDF utilizando variáveis como:
-    - `{{numero_filial}}`
-    - `{{mes_referencia}}`
-    - `{{ano_referencia}}`
-    - `{{tipo_guia}}`
-  
-  Exemplo:  
-  ```
-  C:/Guias/{{tipo_guia}}/{{ano_referencia}}/{{mes_referencia}}_{{numero_filial}}.pdf
-  ```
+> **Escopo atual (v0.1):** Emissão implementada para **MG** (`ICMS`, `DIFAL`, `ST`). Os demais estados (`BA`, `ES`, `MA`, `MT`, `PA`, `RJ`, `SP`, `TO`) e o gerenciamento de **Certificados digitais (A1)** serão adicionados nas próximas etapas.  
+> O histórico da versão anterior em Python/Tkinter permanece preservado na branch `python-version`.
 
 ---
 
 ## Estrutura do Projeto
 
+```text
+guiamanager/
+├── main.go                          # Bootstrap Wails v2 + embed de frontend/dist
+├── app.go                           # API exposta ao frontend (gera bindings TS)
+├── cmd/import-legacy/               # CLI único para importar Lojas/Sites do banco Python antigo
+├── internal/
+│   ├── model/                       # Structs puras (sem I/O)
+│   ├── store/                       # SQLite (modernc.org/sqlite) + migrations embarcadas
+│   ├── rules/                       # Regras puras: observação, data de pagamento, moeda, templates
+│   ├── excel/                       # Leitura/validação .xlsx via excelize/v2
+│   └── generator/
+│       ├── browser/                 # Gerenciador go-rod com pasta temp isolada e timeout
+│       └── mg/                      # Fluxo parametrizado SEFAZ-MG (ICMS, DIFAL, ST)
+└── frontend/                        # Angular 22 (standalone + Signals + Signal Forms + SCSS)
 ```
-GuiaManager/
-│
-├── application/           # Casos de uso (use cases)
-├── domain/                # Entidades e regras de negócio
-├── infrastructure/        # Banco de dados, repositórios, automações
-├── gui/                   # Interface gráfica (Tkinter)
-│
-├── main.py                # Ponto de entrada da aplicação
-├── requirements.txt       # Dependências do projeto
-└── README.md              # Este arquivo
+
+---
+
+## Desenvolvimento e Build
+
+### Pré-requisitos
+- Go `1.27+`
+- Wails CLI `v2`
+- Node.js + Angular CLI
+- Google Chrome ou Microsoft Edge instalado (ou caminho configurado em **Configurações → Caminhos & Automação**)
+
+### Rodar em desenvolvimento
+```bash
+wails dev
+```
+
+### Build de produção (Windows)
+```bash
+wails build
+```
+O executável será gerado em `build/bin/guiamanager.exe`.
+
+### Testes
+```bash
+go test ./...
+go vet ./...
 ```
 
 ---
 
-## Interface Gráfica
+## Dados Locais e Importação Legada
 
-A interface Tkinter é composta por:
+Por padrão, o banco SQLite e eventuais screenshots de depuração ficam em:
+```text
+%APPDATA%\GuiaManager\guiamanager.db
+```
+Defina `GUIAMANAGER_DATA_DIR` caso queira apontar para outra pasta em desenvolvimento/testes.
 
-- **Painel da esquerda:** lista de guias disponíveis.  
-- **Painel da direita:** guias selecionadas para geração.  
-- **Botão “Gerar Guias”** — executa o processo com feedback visual e bloqueio temporário do botão.  
-- **Menu de configuração:** atualmente em desenvolvimento (centralizado automaticamente na tela).  
+Para migrar `Sites` e `Lojas` de um banco Python antigo (`app_database.db`):
+```bash
+# Validar sem alterar o banco destino
+go run ./cmd/import-legacy --from caminho/para/app_database.db --dry-run
 
----
-
-## Instalação e Execução
-
-### Requisitos
-
-- Python **3.11+**
-- Sistema operacional Windows (recomendado)
-
-### Instalação
-
-1. Clone o repositório:
-
-   ```bash
-   git clone https://github.com/LuizFTS/guiamanager.git
-   cd guiamanager
-   ```
-
-2. Instale as dependências:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. Execute o aplicativo:
-
-   ```bash
-   python main.py
-   ```
+# Importar para o banco padrão
+go run ./cmd/import-legacy --from caminho/para/app_database.db
+```
 
 ---
 
-## Principais Dependências
+## Próximos Passos / Roadmap
 
-As bibliotecas estão listadas no `requirements.txt`.  
-Algumas das principais:
-
-- **Tkinter** — GUI nativa.  
-- **Pandas** — leitura e manipulação de dados CSV.  
-- **Selenium** — automação de processos web.  
-- **PyAutoGUI** — controle de tela e automação de cliques.  
-- **BeautifulSoup4** — parsing de HTML.  
-- **SQLite3** — banco de dados local.
-
----
-
-## Estrutura do Banco de Dados
-
-O banco SQLite contém tabelas como:
-
-- `Certificados` — certificados digitais das lojas.  
-- `Lojas` — informações das filiais.  
-- `Guias` — dados de guias geradas.  
-- `Sites` — Cadastro dos sites em que são geradas as guias.  
-
-> As colunas utilizam `CapitalCase` (ex: `"Loja_Id"`, `"Cert_Path"`) para manter consistência com o ORM e o SQL gerado.
-
----
-
-## Fluxo de Geração das Guias
-
-1. Importa dados via Excel.  
-2. Exibe guias na interface (painel esquerdo).  
-3. Usuário seleciona as guias desejadas.  
-4. Ao clicar em “Gerar Guias”:
-   - As guias são marcadas como *em andamento*.  
-   - Threads são criadas para execução paralela.  
-   - O progresso é exibido visualmente.  
-
-## Autor
-
-Desenvolvido por **Luiz Tosta**  
-Projeto em desenvolvimento — parte do sistema **GuiaManager**.
-
----
+1. Validar ao vivo no portal SEFAZ-MG o rótulo exato da receita `ICMS` (`receitaLabel` em **Configurações → Portais**) com `headless` desativado.
+2. Portar os demais estados em pacotes sob `internal/generator/<uf>/`:
+   - `ba`, `ma`, `pa`, `rj`, `sp`, `to` (via `go-rod`)
+   - `mt` (`net/http` + API BCB SELIC)
+   - `es` (`net/http` SOAP + mTLS) + migration `002_certificados.sql`
 
 ## Licença
 
-Este projeto está licenciado sob a **MIT License** — veja o arquivo [LICENSE](LICENSE) para mais detalhes.
-
+MIT — consulte [LICENSE](LICENSE).
