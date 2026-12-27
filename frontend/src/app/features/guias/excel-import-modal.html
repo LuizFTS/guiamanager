@@ -1,0 +1,98 @@
+<div class="backdrop" (click)="closed.emit()">
+  <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="excel-title">
+    <div class="panel-header">
+      <div>
+        <h2 id="excel-title">Importar planilha Excel (.xlsx)</h2>
+        <p class="subtitle">Colunas esperadas: FILIAL, TIPO, PERIODO, VENCIMENTO, VALOR, FCP (opcional), NOTAS, FRETES</p>
+      </div>
+      <button type="button" class="btn-icon" (click)="closed.emit()" aria-label="Fechar">×</button>
+    </div>
+
+    <div class="panel-body">
+      @if (!preview()) {
+        <button
+          type="button"
+          class="dropzone"
+          [class.drag-active]="dragActive()"
+          (dragover)="dragActive.set(true); $event.preventDefault()"
+          (dragleave)="dragActive.set(false)"
+          (click)="pickFile()"
+          [disabled]="loading()"
+        >
+          @if (loading()) {
+            <span class="spinner" aria-hidden="true"></span>
+            <strong>Validando planilha…</strong>
+          } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M12 16V4m0 0-4 4m4-4 4 4" />
+              <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+            </svg>
+            <strong>Arraste seu arquivo .xlsx aqui ou clique para selecionar</strong>
+            <span>Todas as linhas são validadas antes de gravar no banco.</span>
+          }
+        </button>
+      } @else if (preview(); as p) {
+        <div class="preview-summary">
+          <div class="summary-path mono" [title]="p.filePath">{{ p.filePath }}</div>
+          <div class="summary-chips">
+            <span class="badge valid tabular">{{ p.validCount }} válida(s)</span>
+            <span class="badge duplicate tabular">{{ p.duplicateCount }} duplicada(s)</span>
+            <span class="badge error tabular">{{ p.errorCount }} com erro</span>
+            <button type="button" class="btn btn-sm btn-ghost" (click)="reset()">Trocar arquivo</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Linha</th>
+                <th>Status</th>
+                <th>Filial</th>
+                <th>UF</th>
+                <th>Tipo</th>
+                <th>Período</th>
+                <th>Vencimento</th>
+                <th class="right">Valor</th>
+                <th>Detalhe</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of p.rows; track row.rowNumber) {
+                <tr>
+                  <td class="tabular muted">#{{ row.rowNumber }}</td>
+                  <td><span class="badge" [class]="row.status">{{ statusLabel(row.status) }}</span></td>
+                  <td class="tabular">{{ row.filial || '-' }}</td>
+                  <td>{{ row.uf || '-' }}</td>
+                  <td>{{ row.tipo || '-' }}</td>
+                  <td class="tabular">{{ formatPeriodoBR(row.periodo) }}</td>
+                  <td class="tabular">{{ formatDateBR(row.vencimento) }}</td>
+                  <td class="tabular right">{{ row.valorCentavos > 0 ? formatMoneyBRL(row.valorCentavos) : '-' }}</td>
+                  <td class="detail-cell">{{ row.error || (row.notas.length ? row.notas.length + ' nota(s)' : 'Pronta para importar') }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (error()) {
+        <div class="error-banner">{{ error() }}</div>
+      }
+    </div>
+
+    <div class="panel-footer">
+      <button type="button" class="btn btn-secondary" (click)="closed.emit()">Cancelar</button>
+      @if (preview(); as p) {
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="p.validCount === 0 || committing()"
+          (click)="confirmImport()"
+        >
+          {{ committing() ? 'Importando…' : 'Importar ' + p.validCount + ' guia(s) válida(s)' }}
+        </button>
+      }
+    </div>
+  </div>
+</div>

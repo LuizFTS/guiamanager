@@ -1,0 +1,308 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Configurações</h1>
+      <p>Gerencie filiais, portais estaduais, caminhos de PDF e opções de automação.</p>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Seções de configuração">
+    <button type="button" role="tab" class="tab-btn" [class.active]="tab() === 'lojas'" [attr.aria-selected]="tab() === 'lojas'" (click)="tab.set('lojas')">
+      Lojas ({{ lojas().length }})
+    </button>
+    <button type="button" role="tab" class="tab-btn" [class.active]="tab() === 'portais'" [attr.aria-selected]="tab() === 'portais'" (click)="tab.set('portais')">
+      Portais ({{ portals().length }})
+    </button>
+    <button type="button" role="tab" class="tab-btn" [class.active]="tab() === 'automacao'" [attr.aria-selected]="tab() === 'automacao'" (click)="tab.set('automacao')">
+      Caminhos & Automação
+    </button>
+  </nav>
+
+  @switch (tab()) {
+    @case ('lojas') {
+      <section class="card section-card">
+        <div class="section-bar">
+          <div>
+            <h2>Filiais cadastradas</h2>
+            <p class="section-sub">Metadados específicos por estado (ex.: código de município) ficam aqui para evitar recompilações.</p>
+          </div>
+          <button type="button" class="btn btn-primary" (click)="openNewLoja()">Nova loja</button>
+        </div>
+
+        @if (lojas().length === 0) {
+          <div class="empty-state">
+            <strong>Nenhuma loja cadastrada</strong>
+            <p>Adicione suas filiais aqui ou execute o comando CLI <span class="mono">import-legacy</span> para importar do banco Python antigo.</p>
+            <button type="button" class="btn btn-primary" (click)="openNewLoja()">Adicionar primeira loja</button>
+          </div>
+        } @else {
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Filial</th>
+                  <th>UF</th>
+                  <th>CNPJ</th>
+                  <th>IE</th>
+                  <th>Cód. Município</th>
+                  <th>Status</th>
+                  <th class="right">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of lojas(); track l.id) {
+                  <tr>
+                    <td class="tabular"><strong>{{ l.filial }}</strong></td>
+                    <td>{{ l.uf }}</td>
+                    <td class="tabular">{{ formatCNPJ(l.cnpj) }}</td>
+                    <td class="tabular">{{ l.ie }}</td>
+                    <td class="tabular">{{ l.municipioCodigo || '-' }}</td>
+                    <td>
+                      <span class="badge" [class]="l.active ? 'success' : 'neutral'">
+                        {{ l.active ? 'Ativa' : 'Inativa' }}
+                      </span>
+                    </td>
+                    <td class="right">
+                      <button type="button" class="btn btn-sm btn-ghost" (click)="openEditLoja(l)">Editar</button>
+                      <button type="button" class="btn btn-sm btn-ghost danger-text" (click)="removeLoja(l)">Excluir</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+
+    @case ('portais') {
+      <section class="card section-card">
+        <div class="section-bar">
+          <div>
+            <h2>Portais por UF e imposto</h2>
+            <p class="section-sub">Ajuste URLs e parâmetros JSON (como rótulos de receita da SEFAZ-MG) sem alterar o código.</p>
+          </div>
+          <button type="button" class="btn btn-primary" (click)="openNewPortal()">Novo portal</button>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>UF</th>
+                <th>Tipo</th>
+                <th>URL</th>
+                <th>Config JSON</th>
+                <th class="right">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of portals(); track p.id) {
+                <tr>
+                  <td><strong>{{ p.uf }}</strong></td>
+                  <td>{{ p.tipoGuia }}</td>
+                  <td class="mono url-cell" [title]="p.url">{{ p.url || '-' }}</td>
+                  <td class="mono json-cell" [title]="p.configJson">{{ p.configJson }}</td>
+                  <td class="right">
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="openEditPortal(p)">Editar</button>
+                    <button type="button" class="btn btn-sm btn-ghost danger-text" (click)="removePortal(p)">Excluir</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @case ('automacao') {
+      <form class="card settings-form" (submit)="saveSettings(); $event.preventDefault()">
+        <div class="settings-grid">
+          <div class="field span-2">
+            <div class="label-row">
+              <span class="field-label">Template de pasta de destino</span>
+              <button type="button" class="btn btn-sm btn-secondary" (click)="pickBaseFolder()">Escolher pasta base</button>
+            </div>
+            <input type="text" class="input mono" [formField]="settingsForm.outputDirTemplate" (blur)="refreshPreview()" />
+            <div class="chip-bar">
+              @for (token of templateVars; track token) {
+                <button type="button" class="var-chip mono" (click)="insertVar('dir', token)">{{ token }}</button>
+              }
+            </div>
+            @if (settingsForm.outputDirTemplate().touched() && settingsForm.outputDirTemplate().errors().length) {
+              <span class="field-error">{{ settingsForm.outputDirTemplate().errors()[0].message }}</span>
+            }
+          </div>
+
+          <div class="field span-2">
+            <span class="field-label">Template de nome do arquivo PDF</span>
+            <input type="text" class="input mono" [formField]="settingsForm.outputFileTemplate" (blur)="refreshPreview()" />
+            <div class="chip-bar">
+              @for (token of templateVars; track token) {
+                <button type="button" class="var-chip mono" (click)="insertVar('file', token)">{{ token }}</button>
+              }
+            </div>
+          </div>
+
+          @if (pathPreview(); as pv) {
+            <div class="preview-card span-2">
+              <div class="preview-header">
+                <strong>Pré-visualização (exemplo MG / Filial 05 / DIFAL)</strong>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="refreshPreview()">Atualizar</button>
+              </div>
+              <div class="mono preview-path">{{ pv.fullPath || pv.error }}</div>
+            </div>
+          }
+
+          <label class="field span-2">
+            <div class="label-row">
+              <span class="field-label">Caminho do navegador (Chrome / Edge)</span>
+              <button type="button" class="btn btn-sm btn-secondary" (click)="pickBrowser()">Procurar…</button>
+            </div>
+            <input type="text" class="input mono" placeholder="Deixe em branco para detectar automaticamente" [formField]="settingsForm.browserPath" />
+          </label>
+
+          <label class="field">
+            <span class="field-label">Execuções simultâneas</span>
+            <input type="number" class="input tabular" [formField]="settingsForm.maxConcurrency" />
+            <span class="field-hint">Entre 1 e 8 guias em paralelo.</span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Timeout por guia (segundos)</span>
+            <input type="number" class="input tabular" [formField]="settingsForm.jobTimeoutSeconds" />
+            <span class="field-hint">Evita travamentos se o portal sair do ar.</span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Hora de corte (pagamento vencido)</span>
+            <input type="number" class="input tabular" [formField]="settingsForm.paymentCutoffHour" />
+            <span class="field-hint">A partir desta hora, joga para o próximo dia útil.</span>
+          </label>
+
+          <label class="toggle-field">
+            <input type="checkbox" class="checkbox" [formField]="settingsForm.browserHeadless" />
+            <div>
+              <strong>Modo headless (oculto)</strong>
+              <span class="field-hint">Desative para acompanhar o preenchimento no Chrome ao depurar portais.</span>
+            </div>
+          </label>
+
+          <div class="info-note span-2">
+            <strong>Certificados digitais (A1):</strong> previsto para a etapa de integração do ES.
+            @if (appInfo().dataDir) {
+              <div class="mono data-dir">Banco local: {{ appInfo().dataDir }}</div>
+            }
+          </div>
+
+          @if (settingsError()) {
+            <div class="inline-alert error span-2">{{ settingsError() }}</div>
+          }
+        </div>
+
+        <div class="panel-footer">
+          <button type="submit" class="btn btn-primary" [disabled]="savingSettings()">
+            {{ savingSettings() ? 'Salvando…' : 'Salvar configurações' }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</div>
+
+@if (lojaDrawerOpen()) {
+  <div class="slideover-backdrop" (click)="lojaDrawerOpen.set(false)">
+    <aside class="slideover" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="panel-header">
+        <h2>{{ editingLojaId() ? 'Editar loja' : 'Nova loja' }}</h2>
+        <button type="button" class="btn-icon" (click)="lojaDrawerOpen.set(false)">×</button>
+      </div>
+      <form class="drawer-form" (submit)="saveLoja(); $event.preventDefault()">
+        <div class="panel-body form-grid">
+          <label class="field">
+            <span class="field-label">Filial</span>
+            <input type="text" class="input tabular" placeholder="05" [formField]="lojaForm.filial" />
+          </label>
+          <label class="field">
+            <span class="field-label">UF</span>
+            <input type="text" class="input" placeholder="MG" [formField]="lojaForm.uf" />
+          </label>
+          <label class="field span-2">
+            <span class="field-label">CNPJ</span>
+            <input type="text" class="input tabular" placeholder="14 dígitos" [formField]="lojaForm.cnpj" />
+          </label>
+          <label class="field span-2">
+            <span class="field-label">Inscrição Estadual (IE)</span>
+            <input type="text" class="input tabular" [formField]="lojaForm.ie" />
+          </label>
+          <label class="field span-2">
+            <span class="field-label">Código do Município (opcional)</span>
+            <input type="text" class="input tabular" placeholder="Usado futuramente em ES/MT/TO" [formField]="lojaForm.municipioCodigo" />
+          </label>
+          <label class="field span-2">
+            <span class="field-label">Extra JSON</span>
+            <textarea class="textarea mono" [formField]="lojaForm.extraJson"></textarea>
+          </label>
+          <label class="toggle-field span-2">
+            <input type="checkbox" class="checkbox" [formField]="lojaForm.active" />
+            <span>Loja ativa</span>
+          </label>
+          @if (lojaError()) {
+            <div class="inline-alert error span-2">{{ lojaError() }}</div>
+          }
+        </div>
+        <div class="panel-footer">
+          <button type="button" class="btn btn-secondary" (click)="lojaDrawerOpen.set(false)">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar loja</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+}
+
+@if (portalDrawerOpen()) {
+  <div class="slideover-backdrop" (click)="portalDrawerOpen.set(false)">
+    <aside class="slideover" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="panel-header">
+        <h2>{{ editingPortalId() ? 'Editar portal' : 'Novo portal' }}</h2>
+        <button type="button" class="btn-icon" (click)="portalDrawerOpen.set(false)">×</button>
+      </div>
+      <form class="drawer-form" (submit)="savePortal(); $event.preventDefault()">
+        <div class="panel-body form-grid">
+          <label class="field">
+            <span class="field-label">UF</span>
+            <input type="text" class="input" placeholder="MG" [formField]="portalForm.uf" />
+          </label>
+          <label class="field">
+            <span class="field-label">Tipo de guia</span>
+            <select class="select" [formField]="portalForm.tipoGuia">
+              @for (t of tipos; track t) {
+                <option [value]="t">{{ t }}</option>
+              }
+            </select>
+          </label>
+          <label class="field span-2">
+            <span class="field-label">URL do portal</span>
+            <input type="url" class="input mono" placeholder="https://..." [formField]="portalForm.url" />
+          </label>
+          <label class="field span-2">
+            <span class="field-label">Config JSON</span>
+            <textarea class="textarea mono" [formField]="portalForm.configJson"></textarea>
+            <span class="field-hint">Ex. MG: &#123;"tipoTributo":"ICMS APURADO NO PERIODO","receitaLabel":"...","receitaIndex":10&#125;</span>
+          </label>
+          <label class="toggle-field span-2">
+            <input type="checkbox" class="checkbox" [formField]="portalForm.active" />
+            <span>Portal ativo</span>
+          </label>
+          @if (portalError()) {
+            <div class="inline-alert error span-2">{{ portalError() }}</div>
+          }
+        </div>
+        <div class="panel-footer">
+          <button type="button" class="btn btn-secondary" (click)="portalDrawerOpen.set(false)">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar portal</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+}

@@ -1,0 +1,95 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Histórico de execuções</h1>
+      <p>Auditoria completa de cada emissão, duração e detalhes de erro para diagnóstico.</p>
+    </div>
+    <button type="button" class="btn btn-secondary" (click)="reload()" [disabled]="loading()">
+      Atualizar
+    </button>
+  </header>
+
+  <section class="toolbar">
+    <input
+      type="search"
+      class="input search-input"
+      placeholder="Buscar filial, UF, tipo ou erro…"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+      (keyup.enter)="reload()"
+    />
+    <select
+      class="select filter-select"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event); reload()"
+    >
+      <option value="">Todos os status</option>
+      <option value="success">Concluída</option>
+      <option value="error">Erro</option>
+      <option value="cancelled">Cancelada</option>
+    </select>
+  </section>
+
+  <div class="card table-card">
+    @if (logs().length === 0) {
+      <div class="empty-state">
+        <strong>Nenhum log registrado</strong>
+        <p>As execuções de geração de guias aparecerão aqui automaticamente.</p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Data / Hora</th>
+              <th>Filial</th>
+              <th>UF</th>
+              <th>Tipo</th>
+              <th>Período</th>
+              <th>Status</th>
+              <th class="right">Duração</th>
+              <th>Detalhe</th>
+              <th class="right">Arquivo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of logs(); track log.id) {
+              <tr (click)="toggleExpand(log.id)" class="clickable">
+                <td class="tabular">{{ formatTimestamp(log.finishedAt) }}</td>
+                <td class="tabular"><strong>{{ log.filial }}</strong></td>
+                <td>{{ log.uf }}</td>
+                <td>{{ log.tipo }}</td>
+                <td class="tabular">{{ formatPeriodoBR(log.periodo) }}</td>
+                <td><span class="badge" [class]="log.status">{{ statusLabel(log.status) }}</span></td>
+                <td class="tabular right">{{ formatDuration(log.durationMs) }}</td>
+                <td class="detail-cell">
+                  {{ log.errorMessage || log.pdfPath || '-' }}
+                </td>
+                <td class="right">
+                  @if (log.pdfPath) {
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="openPDF(log.pdfPath, $event)">PDF</button>
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="openFolder(log.pdfPath, $event)">Pasta</button>
+                  }
+                </td>
+              </tr>
+              @if (expandedId() === log.id && (log.errorMessage || log.pdfPath)) {
+                <tr class="expanded-row">
+                  <td colspan="9">
+                    <div class="expanded-content mono">
+                      @if (log.pdfPath) {
+                        <div><strong>PDF:</strong> {{ log.pdfPath }}</div>
+                      }
+                      @if (log.errorMessage) {
+                        <div class="err-line"><strong>Erro:</strong> {{ log.errorMessage }}</div>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

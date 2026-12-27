@@ -1,0 +1,352 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Guias fiscais</h1>
+      <p>Importe sua planilha mensal, revise os dados e emita os PDFs em lote.</p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" (click)="importOpen.set(true)">
+        Importar Excel
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="openNewGuia()">
+        Nova guia
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="selectedCount() === 0 || batchActive()"
+        (click)="generateSelected()"
+      >
+        Gerar selecionadas
+        @if (selectedCount() > 0) {
+          <span class="btn-count tabular">{{ selectedCount() }}</span>
+        }
+      </button>
+    </div>
+  </header>
+
+  <section class="kpi-strip" aria-label="Resumo por status">
+    <button type="button" class="kpi-chip" [class.active]="filterStatus() === ''" (click)="filterStatus.set('')">
+      <span class="kpi-label">Todas</span>
+      <strong class="tabular">{{ kpis().total }}</strong>
+    </button>
+    <button type="button" class="kpi-chip" [class.active]="filterStatus() === 'pending'" (click)="toggleStatusFilter('pending')">
+      <span class="kpi-label">Pendentes</span>
+      <strong class="tabular">{{ kpis().pending }}</strong>
+    </button>
+    <button type="button" class="kpi-chip error" [class.active]="filterStatus() === 'error'" (click)="toggleStatusFilter('error')">
+      <span class="kpi-label">Com erro</span>
+      <strong class="tabular">{{ kpis().error }}</strong>
+    </button>
+    <button type="button" class="kpi-chip success" [class.active]="filterStatus() === 'success'" (click)="toggleStatusFilter('success')">
+      <span class="kpi-label">Concluídas</span>
+      <strong class="tabular">{{ kpis().success }}</strong>
+    </button>
+  </section>
+
+  <section class="toolbar">
+    <div class="filters">
+      <input
+        type="search"
+        class="input search-input"
+        placeholder="Buscar filial, CNPJ, IE ou tipo…"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+      />
+
+      <select class="select filter-select" [ngModel]="filterPeriodo()" (ngModelChange)="filterPeriodo.set($event)">
+        <option value="">Todos os períodos</option>
+        @for (p of periodos(); track p) {
+          <option [value]="p">{{ formatPeriodoBR(p) }}</option>
+        }
+      </select>
+
+      <select class="select filter-select" [ngModel]="filterUF()" (ngModelChange)="filterUF.set($event)">
+        <option value="">Todas as UFs</option>
+        @for (uf of distinctUFs(); track uf) {
+          <option [value]="uf">{{ uf }}</option>
+        }
+      </select>
+
+      <select class="select filter-select" [ngModel]="filterTipo()" (ngModelChange)="filterTipo.set($event)">
+        <option value="">Todos os tipos</option>
+        @for (t of allTipos; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="quick-select">
+      <button type="button" class="btn btn-sm btn-ghost" (click)="selectByStatus('pending')">
+        Sel. pendentes
+      </button>
+      <button type="button" class="btn btn-sm btn-ghost" (click)="selectByStatus('error')">
+        Sel. erros
+      </button>
+      @if (selectedCount() > 0) {
+        <button type="button" class="btn btn-sm btn-ghost" (click)="clearSelection()">Limpar</button>
+        <button type="button" class="btn btn-sm btn-danger-outline" [disabled]="batchActive()" (click)="deleteSelected()">
+          Excluir ({{ selectedCount() }})
+        </button>
+      }
+    </div>
+  </section>
+
+  <div class="split-content" [class.with-drawer]="activeGuia() !== null">
+    <div class="card table-card">
+      @if (loading() && guias().length === 0) {
+        <div class="empty-state">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Carregando guias…</span>
+        </div>
+      } @else if (filteredGuias().length === 0) {
+        <div class="empty-state">
+          <strong>{{ guias().length === 0 ? 'Nenhuma guia cadastrada ainda' : 'Nenhuma guia corresponde aos filtros' }}</strong>
+          <p>
+            {{ guias().length === 0
+              ? 'Comece importando uma planilha Excel ou adicionando sua primeira guia manualmente.'
+              : 'Limpe a busca ou altere o filtro de status/período para ver mais registros.' }}
+          </p>
+          @if (guias().length === 0) {
+            <div class="empty-actions">
+              <button type="button" class="btn btn-primary" (click)="importOpen.set(true)">Importar Excel</button>
+              <button type="button" class="btn btn-secondary" (click)="openNewGuia()">Nova guia</button>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="col-check">
+                  <input
+                    type="checkbox"
+                    class="checkbox"
+                    [checked]="allFilteredSelected()"
+                    (change)="toggleAllFiltered()"
+                    aria-label="Selecionar todas as guias filtradas"
+                  />
+                </th>
+                <th>Filial</th>
+                <th>UF</th>
+                <th>Período</th>
+                <th>Vencimento</th>
+                <th>Tipo</th>
+                <th class="right">Valor</th>
+                <th>Status</th>
+                <th class="right">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (g of filteredGuias(); track g.id) {
+                <tr
+                  [class.selected]="selectedIds().has(g.id)"
+                  [class.active-row]="activeGuiaId() === g.id"
+                  (click)="openDrawer(g)"
+                >
+                  <td class="col-check" (click)="$event.stopPropagation()">
+                    <input
+                      type="checkbox"
+                      class="checkbox"
+                      [checked]="selectedIds().has(g.id)"
+                      (change)="toggleRow(g.id)"
+                      [attr.aria-label]="'Selecionar filial ' + g.filial + ' ' + g.tipo"
+                    />
+                  </td>
+                  <td class="tabular"><strong>{{ g.filial }}</strong></td>
+                  <td><span class="uf-tag">{{ g.uf }}</span></td>
+                  <td class="tabular">{{ formatPeriodoBR(g.periodo) }}</td>
+                  <td class="tabular">{{ formatDateBR(g.vencimento) }}</td>
+                  <td><span class="tipo-tag">{{ g.tipo }}</span></td>
+                  <td class="tabular right">{{ formatMoneyBRL(g.valorCentavos) }}</td>
+                  <td>
+                    <div class="status-cell">
+                      <span class="badge" [class]="g.status">
+                        @if (g.status === 'running') {
+                          <span class="spinner" aria-hidden="true"></span>
+                        }
+                        {{ statusLabel(g.status) }}
+                      </span>
+                      @if (g.status === 'running' && liveStepFor(g.id)) {
+                        <span class="step-text">{{ liveStepFor(g.id) }}</span>
+                      }
+                      @if (g.status === 'error' && g.lastError) {
+                        <span class="error-text" [title]="g.lastError">{{ g.lastError }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td class="right actions-cell" (click)="$event.stopPropagation()">
+                    @if (g.pdfPath) {
+                      <button type="button" class="btn-icon" title="Abrir PDF" (click)="openPDF(g.pdfPath, $event)">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                          <path d="M14 2v6h6" />
+                        </svg>
+                      </button>
+                      <button type="button" class="btn-icon" title="Abrir pasta" (click)="openFolder(g.pdfPath, $event)">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
+                          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                        </svg>
+                      </button>
+                    }
+                    <button type="button" class="btn-icon" title="Gerar agora" [disabled]="batchActive()" (click)="generateSingle(g, $event)">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <polygon points="6 4 20 12 6 20 6 4" />
+                      </svg>
+                    </button>
+                    <button type="button" class="btn-icon" title="Editar" (click)="openEditGuia(g, $event)">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                    </button>
+                    <button type="button" class="btn-icon danger" title="Excluir" [disabled]="batchActive()" (click)="deleteSingle(g, $event)">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+                      </svg>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    @if (activeGuia(); as d) {
+      <aside class="card drawer" aria-label="Detalhes da guia selecionada">
+        <div class="drawer-header">
+          <div>
+            <h3>Filial {{ d.filial }} · {{ d.tipo }}</h3>
+            <span class="drawer-sub">{{ d.uf }} · {{ formatPeriodoBR(d.periodo) }}</span>
+          </div>
+          <button type="button" class="btn-icon" (click)="activeGuiaId.set(null)" aria-label="Fechar detalhes">×</button>
+        </div>
+
+        <div class="drawer-body">
+          <div class="meta-grid">
+            <div>
+              <span class="meta-label">CNPJ</span>
+              <span class="meta-val tabular">{{ formatCNPJ(d.cnpj) }}</span>
+            </div>
+            <div>
+              <span class="meta-label">IE</span>
+              <span class="meta-val tabular">{{ d.ie }}</span>
+            </div>
+            <div>
+              <span class="meta-label">Valor</span>
+              <span class="meta-val tabular">{{ formatMoneyBRL(d.valorCentavos) }}</span>
+            </div>
+            <div>
+              <span class="meta-label">FCP</span>
+              <span class="meta-val tabular">{{ formatMoneyBRL(d.fcpCentavos) }}</span>
+            </div>
+            <div>
+              <span class="meta-label">Vencimento</span>
+              <span class="meta-val tabular">{{ formatDateBR(d.vencimento) }}</span>
+            </div>
+            <div>
+              <span class="meta-label">Status</span>
+              <span class="badge" [class]="d.status">{{ statusLabel(d.status) }}</span>
+            </div>
+          </div>
+
+          @if (d.lastError) {
+            <div class="drawer-block error-box">
+              <div class="block-title">
+                <span>Último erro</span>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="copyText(d.lastError)">Copiar</button>
+              </div>
+              <p class="mono">{{ d.lastError }}</p>
+            </div>
+          }
+
+          @if (d.notas.length > 0 || d.fretes.length > 0) {
+            <div class="drawer-block">
+              <span class="block-label">Documentos</span>
+              @if (d.notas.length > 0) {
+                <div class="chip-row">
+                  <span class="chip-prefix">Notas:</span>
+                  @for (n of d.notas; track n) {
+                    <span class="doc-chip mono">{{ n }}</span>
+                  }
+                </div>
+              }
+              @if (d.fretes.length > 0) {
+                <div class="chip-row">
+                  <span class="chip-prefix">Fretes:</span>
+                  @for (f of d.fretes; track f) {
+                    <span class="doc-chip mono">{{ f }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if (detailPreview(); as pv) {
+            <div class="drawer-block">
+              <span class="block-label">Observação gerada</span>
+              @if (pv.observation) {
+                <div class="preview-box">{{ pv.observation }}</div>
+              } @else if (pv.error) {
+                <div class="preview-box warn">{{ pv.error }}</div>
+              }
+            </div>
+
+            <div class="drawer-block">
+              <span class="block-label">Destino previsto do PDF</span>
+              <div class="preview-box mono">{{ d.pdfPath || pv.fullPath || '-' }}</div>
+              @if (d.pdfPath) {
+                <div class="drawer-actions">
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="openPDF(d.pdfPath)">Abrir PDF</button>
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="openFolder(d.pdfPath)">Abrir pasta</button>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="drawer-block">
+            <span class="block-label">Últimas execuções</span>
+            @if (detailLogs().length === 0) {
+              <p class="muted-small">Nenhuma execução registrada ainda.</p>
+            } @else {
+              <div class="mini-logs">
+                @for (log of detailLogs(); track log.id) {
+                  <div class="mini-log">
+                    <span class="badge" [class]="log.status">{{ statusLabel(log.status) }}</span>
+                    <span class="tabular muted-small">{{ formatTimestamp(log.finishedAt) }} · {{ formatDuration(log.durationMs) }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="drawer-footer">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="openEditGuia(d)">Editar</button>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="batchActive()" (click)="generateSingle(d)">
+            Gerar guia
+          </button>
+        </div>
+      </aside>
+    }
+  </div>
+</div>
+
+@if (formOpen()) {
+  <app-guia-form
+    [lojas]="lojas()"
+    [editing]="editingGuia()"
+    (closed)="formOpen.set(false)"
+    (saved)="onGuiaSaved($event)"
+  />
+}
+
+@if (importOpen()) {
+  <app-excel-import-modal
+    (closed)="importOpen.set(false)"
+    (imported)="onExcelImported()"
+  />
+}

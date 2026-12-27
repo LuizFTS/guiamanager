@@ -1,0 +1,105 @@
+<div class="slideover-backdrop" (click)="closed.emit()">
+  <aside class="slideover" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="guia-form-title">
+    <div class="panel-header">
+      <h2 id="guia-form-title">{{ editing() ? 'Editar guia' : 'Nova guia' }}</h2>
+      <button type="button" class="btn-icon" (click)="closed.emit()" aria-label="Fechar">×</button>
+    </div>
+
+    <form class="form-wrap" (submit)="onSubmit(); $event.preventDefault()">
+      <div class="panel-body form-grid">
+        @if (lojas().length === 0) {
+          <div class="inline-alert">
+            Nenhuma loja cadastrada ainda. Cadastre uma loja em <strong>Configurações → Lojas</strong> antes de criar guias.
+          </div>
+        }
+
+        <label class="field span-2">
+          <span class="field-label">Loja (Filial)</span>
+          <select class="select" [formField]="guiaForm.lojaId">
+            <option value="">Selecione uma loja…</option>
+            @for (loja of lojas(); track loja.id) {
+              <option [value]="'' + loja.id">
+                Filial {{ loja.filial }} · {{ loja.uf }} · IE {{ loja.ie }}
+              </option>
+            }
+          </select>
+          @if (guiaForm.lojaId().touched() && guiaForm.lojaId().errors().length) {
+            <span class="field-error">{{ guiaForm.lojaId().errors()[0].message }}</span>
+          }
+        </label>
+
+        <label class="field">
+          <span class="field-label">Período de referência</span>
+          <input type="month" class="input tabular" [formField]="guiaForm.periodo" />
+          @if (guiaForm.periodo().touched() && guiaForm.periodo().errors().length) {
+            <span class="field-error">{{ guiaForm.periodo().errors()[0].message }}</span>
+          }
+        </label>
+
+        <label class="field">
+          <span class="field-label">Vencimento</span>
+          <input type="date" class="input tabular" [formField]="guiaForm.vencimento" />
+          @if (guiaForm.vencimento().touched() && guiaForm.vencimento().errors().length) {
+            <span class="field-error">{{ guiaForm.vencimento().errors()[0].message }}</span>
+          }
+        </label>
+
+        <label class="field span-2">
+          <span class="field-label">Tipo de guia</span>
+          <select class="select" [formField]="guiaForm.tipo">
+            @for (t of tipos; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Valor principal (R$)</span>
+          <input type="text" class="input tabular" placeholder="1234,56" [formField]="guiaForm.valor" />
+          @if (guiaForm.valor().touched() && guiaForm.valor().errors().length) {
+            <span class="field-error">{{ guiaForm.valor().errors()[0].message }}</span>
+          }
+        </label>
+
+        <label class="field">
+          <span class="field-label">FCP (R$, opcional)</span>
+          <input type="text" class="input tabular" placeholder="0,00" [formField]="guiaForm.fcp" />
+        </label>
+
+        @if (!guiaForm.notasText().hidden()) {
+          <label class="field span-2">
+            <span class="field-label">Notas fiscais</span>
+            <textarea
+              class="textarea mono"
+              placeholder="Separe por vírgula ou quebra de linha. Ex.: 12345, 12346"
+              [formField]="guiaForm.notasText"
+            ></textarea>
+            <span class="field-hint">Usado no texto de observação e no primeiro campo de documento do portal.</span>
+          </label>
+        }
+
+        @if (!guiaForm.fretesText().hidden()) {
+          <label class="field span-2">
+            <span class="field-label">Conhecimentos de transporte (CT-e / Fretes)</span>
+            <textarea
+              class="textarea mono"
+              placeholder="Opcional. Separe por vírgula ou quebra de linha."
+              [formField]="guiaForm.fretesText"
+            ></textarea>
+          </label>
+        }
+
+        @if (submitError()) {
+          <div class="inline-alert error span-2">{{ submitError() }}</div>
+        }
+      </div>
+
+      <div class="panel-footer">
+        <button type="button" class="btn btn-secondary" (click)="closed.emit()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || lojas().length === 0">
+          {{ saving() ? 'Salvando…' : editing() ? 'Salvar alterações' : 'Adicionar guia' }}
+        </button>
+      </div>
+    </form>
+  </aside>
+</div>
